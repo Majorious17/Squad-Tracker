@@ -176,6 +176,13 @@
   .badge.No-Sale       { background: #fee2e2; color: #991b1b; }
   .badge.Follow-up     { background: #fef3c7; color: #92400e; }
   .badge.Rescheduled   { background: #e0e7ff; color: #3730a3; }
+  .badge.Canceled      { background: #f3f4f6; color: #4b5563; text-decoration: line-through; }
+
+  /* Typed time + AM/PM */
+  .time-row { display: flex; gap: 8px; margin-top: 6px; }
+  .time-row input { margin-top: 0 !important; flex: 1; }
+  .ampm { display: flex; gap: 6px; }
+  .ampm .choice { padding: 0 14px; min-width: 56px; }
 
   /* ---------- Forms ---------- */
   label.field { display: block; margin-bottom: 14px; font-weight: 600; font-size: 15px; }
@@ -437,9 +444,19 @@
       <label class="field">Customer name *
         <input type="text" id="f-customer" autocomplete="off">
       </label>
-      <label class="field">Date &amp; time *
-        <input type="datetime-local" id="f-datetime">
+      <label class="field">Date *
+        <input type="date" id="f-date">
       </label>
+      <div class="field" style="margin-bottom:14px">
+        <b style="font-size:15px">Time *</b>
+        <div class="time-row">
+          <input type="text" id="f-time" inputmode="decimal" placeholder="e.g. 6:30 or 630" autocomplete="off" maxlength="8">
+          <div class="ampm" id="f-ampm">
+            <button type="button" class="choice" data-ampm="AM">AM</button>
+            <button type="button" class="choice" data-ampm="PM">PM</button>
+          </div>
+        </div>
+      </div>
       <label class="field">Address (optional)
         <input type="text" id="f-address" autocomplete="off">
       </label>
@@ -540,7 +557,10 @@ const COACHING_TIPS = [
 ];
 
 // Outcome choices for an appointment.
-const OUTCOMES = ["Sold", "No Sale", "Follow-up", "Rescheduled"];
+// "Canceled" = the deal closed but the documents were canceled afterward.
+// It still counts as a sale for close rate and Gross sales, but NOT for NIS (net installed sales).
+const OUTCOMES = ["Sold", "No Sale", "Canceled", "Rescheduled"];
+const IS_CLOSED_DEAL = (outcome) => outcome === "Sold" || outcome === "Canceled";
 
 // Close rate = Sold ÷ appointments that actually happened.
 // "Rescheduled" appointments are left out because no pitch was made.
@@ -667,8 +687,11 @@ function calcStats(list, life) {
   const L = life || {};
   const lAppts = Number(L.appts) || 0, lSold = Number(L.sold) || 0, lRev = Number(L.revenue) || 0;
   const counted = list.filter((a) => COUNTS_TOWARD_CLOSE_RATE(a.outcome));
-  const sold = list.filter((a) => a.outcome === "Sold");
-  const revenue = sold.reduce((s, a) => s + (Number(a.amount) || 0), 0) + lRev;
+  const sumAmt = (arr) => arr.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+  const sold = list.filter((a) => IS_CLOSED_DEAL(a.outcome));          // every closed deal, canceled or not
+  const canceled = list.filter((a) => a.outcome === "Canceled");
+  const gross = sumAmt(sold) + lRev;                                   // all closed deals
+  const nis = sumAmt(sold) - sumAmt(canceled) + lRev;                  // minus canceled documents
 
   // Average score for each step (blank scores are skipped)
   const stepAvgs = STEPS.map((_, i) => {
@@ -686,7 +709,9 @@ function calcStats(list, life) {
     total: list.length + lAppts,
     sold: sold.length + lSold,
     closeRate: counted.length + lAppts ? (sold.length + lSold) / (counted.length + lAppts) : null,
-    revenue,
+    canceled: canceled.length,
+    gross,
+    nis,
     stepAvgs,
     weakest,
   };
@@ -761,7 +786,9 @@ function renderMine() {
     <div class="stat"><div class="num">${s.total}</div><div class="label">Appointments</div></div>
     <div class="stat"><div class="num">${s.sold}</div><div class="label">Sold</div></div>
     <div class="stat"><div class="num">${fmtPct(s.closeRate)}</div><div class="label">Close rate</div></div>
-    <div class="stat"><div class="num">${formatMoney(s.revenue) || "$0"}</div><div class="label">Total sales</div></div>
+    <div class="stat"><div class="num">${s.canceled}</div><div class="label">Canceled</div></div>
+    <div class="stat"><div class="num">${formatMoney(s.gross) || "$0"}</div><div class="label">Gross sales</div></div>
+    <div class="stat"><div class="num">${formatMoney(s.nis) || "$0"}</div><div class="label">NIS</div></div>
   `;
 
   // Lifetime stats (entered by hand in the Squad tab)
@@ -865,13 +892,65 @@ function updateScoreButtons() {
   });
 }
 
+// ---- Date + typed time ----
+let editorAmPm = "";
+$("f-ampm").addEventListener("click", (e) => {
+  const btn = e.target.closest(".choice");
+  if (!btn) return;
+  editorAmPm = btn.dataset.ampm;
+  updateAmPmButtons();
+});
+function updateAmPmButtons() {
+  document.querySelectorAll("#f-ampm .choice").forEach((b) => b.classList.toggle("active", b.dataset.ampm === editorAmPm));
+}
+// If they type "pm"/"am" in the box, pick the matching button for them
+$("f-time").addEventListener("input", (e) => {
+  const m = e.target.value.match(/([ap])\.?m?\.?\s*$/i);
+  if (m) { editorAmPm = m[1].toUpperCase() + "M"; updateAmPmButtons(); }
+});
+
+// "YYYY-MM-DDTHH:MM" → fill the date box, time box and AM/PM
+function setDateTimeFields(str) {
+  const [date, time] = String(str || "").split("T");
+  $("f-date").value = date || "";
+  if (!time) { $("f-time").value = ""; editorAmPm = ""; updateAmPmButtons(); return; }
+  let [h, m] = time.split(":").map(Number);
+  editorAmPm = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  $("f-time").value = h + ":" + String(m).padStart(2, "0");
+  updateAmPmButtons();
+}
+
+// Read the typed time. Accepts 6, 630, 6:30, 6:30pm, 18:30, etc.
+// Returns "HH:MM" (24-hour) or null if it can't be understood.
+function parseTypedTime(raw, ampm) {
+  let t = String(raw || "").trim().toLowerCase().replace(/\s+/g, "");
+  const suffix = t.match(/([ap])\.?m?\.?$/);
+  if (suffix) { ampm = suffix[1] === "a" ? "AM" : "PM"; t = t.slice(0, suffix.index); }
+  let h, m;
+  if (/^\d{1,2}[:.]\d{2}$/.test(t)) [h, m] = t.split(/[:.]/).map(Number);
+  else if (/^\d{1,2}$/.test(t)) { h = Number(t); m = 0; }
+  else if (/^\d{3,4}$/.test(t)) { h = Number(t.slice(0, -2)); m = Number(t.slice(-2)); }
+  else return null;
+  if (m > 59 || h > 23) return null;
+  if (h >= 13 || h === 0) {
+    // already 24-hour time; AM/PM not needed
+  } else if (ampm) {
+    if (ampm === "PM" && h < 12) h += 12;
+    if (ampm === "AM" && h === 12) h = 0;
+  } else {
+    return "needs-ampm";
+  }
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+
 function openEditor(id) {
   const a = id ? appointments.find((x) => x.id === id) : null;
   editingId = a ? a.id : null;
 
   $("editor-title").textContent = a ? "Edit appointment" : "New appointment";
   $("f-customer").value = a ? a.customer : "";
-  $("f-datetime").value = a ? a.datetime : nowForInput();
+  setDateTimeFields(a ? a.datetime : nowForInput());
   $("f-address").value = a ? a.address || "" : "";
   $("f-amount").value = a && a.amount !== null && a.amount !== undefined ? a.amount : "";
   $("f-notes").value = a ? a.notes || "" : "";
@@ -889,9 +968,13 @@ function openEditor(id) {
 
 function saveAppointment() {
   const customer = $("f-customer").value.trim();
-  const datetime = $("f-datetime").value;
   if (!customer) { toast("Please enter the customer name"); $("f-customer").focus(); return; }
-  if (!datetime) { toast("Please enter the date & time"); $("f-datetime").focus(); return; }
+  const date = $("f-date").value;
+  if (!date) { toast("Please enter the date"); $("f-date").focus(); return; }
+  const time = parseTypedTime($("f-time").value, editorAmPm);
+  if (time === "needs-ampm") { toast("Tap AM or PM for the time"); return; }
+  if (!time) { toast("Please type the time, like 6:30"); $("f-time").focus(); return; }
+  const datetime = date + "T" + time;
 
   const amountRaw = $("f-amount").value;
   const record = {
