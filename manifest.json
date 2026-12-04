@@ -1,0 +1,14 @@
+{
+  "name": "Squad Tracker",
+  "short_name": "Squad Tracker",
+  "description": "Appointment tracker with 10-step self-evaluation for my squad",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2b2f33",
+  "theme_color": "#2e9e5b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
