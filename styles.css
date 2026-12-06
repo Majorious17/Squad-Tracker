@@ -1,0 +1,298 @@
+/* =====================================================================
+   SQUAD TRACKER — styles (the look: colors, sizes, layout)
+   Change the colors in :root below to re-theme the whole app.
+   ===================================================================== */
+
+/* ---------- Colors & basics (change these to re-theme the app) ---------- */
+:root {
+  --primary: #2e9e5b;      /* main mid green: buttons, header, active tab */
+  --primary-dark: #237a46;
+  --bg: #2b2f33;           /* page background (dark grey) */
+  --card: #3a3f45;         /* card background (lighter grey) */
+  --field: #2f3439;        /* input boxes, unselected buttons */
+  --text: #f1f3f5;
+  --muted: #a9b1b9;
+  --border: #50575e;
+  --good: #4ade80;         /* green  — strong score */
+  --ok: #fbbf24;           /* amber  — middle score */
+  --low: #f87171;          /* red    — needs coaching */
+  --radius: 14px;
+  --cancel: #fb923c;       /* orange — canceled sales in the Standings rings */
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;            /* 16px+ stops iPhones from zooming into inputs */
+  line-height: 1.4;
+}
+
+/* ---------- Header + tabs (sticky at the top) ---------- */
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 16px 0;
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+header h1 { margin: 0 0 10px; font-size: 20px; }
+.tabs { display: flex; gap: 4px; }
+.tab-btn {
+  flex: 1;
+  padding: 14px 4px;
+  font-size: 15px; font-weight: 600;
+  border: none; border-radius: 12px 12px 0 0;
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+  cursor: pointer;
+}
+.tab-btn.active { background: var(--bg); color: var(--primary); }
+
+main { max-width: 800px; margin: 0 auto; padding: 16px 16px 80px; }
+.hidden { display: none !important; }
+
+/* ---------- Cards & sections ---------- */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+.card h2 { margin: 0 0 12px; font-size: 18px; }
+.muted { color: var(--muted); font-size: 14px; }
+
+/* ---------- Big buttons (easy to tap in the car) ---------- */
+.btn {
+  display: block; width: 100%;
+  min-height: 54px;
+  padding: 14px 16px;
+  font-size: 17px; font-weight: 600;
+  border: none; border-radius: 12px;
+  background: var(--primary); color: #fff;
+  cursor: pointer;
+}
+.btn:active { background: var(--primary-dark); }
+.btn.secondary { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+.btn.danger { background: transparent; color: var(--low); border: 2px solid var(--low); }
+.btn + .btn { margin-top: 10px; }
+.btn-row { display: flex; gap: 10px; }
+.btn-row .btn { margin-top: 0; }
+
+/* ---------- Stats tiles ---------- */
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+@media (min-width: 600px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+.stat { background: var(--card); border-radius: var(--radius); padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.stat .num { font-size: 26px; font-weight: 700; }
+.stat .label { font-size: 13px; color: var(--muted); }
+
+/* ---------- Period toggle (Week / Month / 3 Months / Lifetime) ---------- */
+.period { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--card); padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+.period button { min-height: 42px; border: none; border-radius: 9px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
+.period button.active { background: var(--primary); color: #fff; }
+
+/* ---------- Focus step of the week ---------- */
+.focus { border-left: 6px solid var(--primary); }
+.focus .step { font-size: 22px; font-weight: 800; margin: 2px 0 4px; }
+
+/* ---------- Follow-ups ---------- */
+.tab-btn .count { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: var(--low); color: #fff; font-size: 12px; }
+.fu { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.fu.due { border-left: 6px solid var(--low); }
+.fu.done { opacity: 0.6; }
+.fu .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.fu .when { font-weight: 700; font-size: 14px; }
+.fu.due .when { color: var(--low); }
+.fu .actions { display: flex; gap: 8px; margin-top: 10px; }
+.fu .actions button { flex: 1; min-height: 42px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; border: 1px solid var(--border); background: var(--field); color: var(--text); }
+.fu .actions .primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* ---------- Coaching insights ---------- */
+.insight { border-top: 1px solid var(--border); padding: 12px 0; }
+.insight:first-child { border-top: none; padding-top: 0; }
+.insight .name { font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+.insight p { margin: 4px 0; font-size: 15px; }
+.insight .tip { background: var(--field); border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 14px; }
+details summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: 14px; margin-top: 6px; }
+
+/* ---------- Step-average bars ---------- */
+.step-row { display: grid; grid-template-columns: 1fr 90px 36px; gap: 8px; align-items: center; padding: 6px 0; }
+.step-row .name { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+.bar > div { height: 100%; border-radius: 5px; }
+.step-row .val { text-align: right; font-weight: 700; }
+
+/* Score colors — used for bars, numbers and table cells */
+.good { color: var(--good); }  .bar .good { background: var(--good); }
+.ok   { color: var(--ok); }    .bar .ok   { background: var(--ok); }
+.low  { color: var(--low); }   .bar .low  { background: var(--low); }
+.none { color: var(--muted); }
+
+/* ---------- Appointment list items ---------- */
+.appt {
+  display: block; width: 100%; text-align: left;
+  background: var(--card); border: none; border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  font: inherit; color: inherit; cursor: pointer;
+}
+.appt:active { background: var(--field); }
+.appt .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.appt .cust { font-weight: 700; font-size: 17px; }
+.appt .meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.who { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+
+.badge { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.badge.Sold          { background: #dcfce7; color: #166534; }
+.badge.No-Sale       { background: #fee2e2; color: #991b1b; }
+.badge.Follow-up     { background: #fef3c7; color: #92400e; }
+.badge.Rescheduled   { background: #e0e7ff; color: #3730a3; }
+.badge.Canceled      { background: #f3f4f6; color: #4b5563; text-decoration: line-through; }
+
+/* Typed time + AM/PM */
+.time-row { display: flex; gap: 8px; margin-top: 6px; }
+.time-row input { margin-top: 0 !important; flex: 1; }
+.ampm { display: flex; gap: 6px; }
+.ampm .choice { padding: 0 14px; min-width: 56px; }
+
+/* ---------- Forms ---------- */
+label.field { display: block; margin-bottom: 14px; font-weight: 600; font-size: 15px; }
+label.field input, label.field select, label.field textarea, textarea.step-note {
+  display: block; width: 100%;
+  margin-top: 6px; padding: 12px;
+  font-size: 16px; font-family: inherit;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--field); color: var(--text);
+}
+textarea { resize: vertical; min-height: 70px; }
+
+/* Outcome picker: 4 big tap buttons instead of a dropdown */
+.choice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px; }
+.choice {
+  min-height: 50px; font-size: 16px; font-weight: 600;
+  border: 2px solid var(--border); border-radius: 10px;
+  background: var(--field); color: var(--text); cursor: pointer;
+}
+.choice.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+
+/* ---------- Self-evaluation (10 steps) ---------- */
+.step-eval { border-top: 1px solid var(--border); padding: 14px 0; }
+.step-eval:first-of-type { border-top: none; }
+.step-eval h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; }
+/* 1–10 dot slider: a line with 10 tappable dots */
+.scores {
+  position: relative; display: flex; justify-content: space-between;
+  margin: 4px 4px 10px; padding-top: 2px;
+}
+.scores::before {            /* the line behind the dots */
+  content: ""; position: absolute; left: 14px; right: 14px; top: 15px;
+  height: 4px; background: var(--border); border-radius: 2px;
+}
+.score-btn {
+  position: relative; z-index: 1;
+  width: 30px; padding: 0; border: none; background: none;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+.score-btn .dot {
+  width: 18px; height: 18px; margin-top: 6px; border-radius: 50%;
+  background: var(--field); border: 3px solid var(--border);
+  transition: transform .1s, background .1s, border-color .1s;
+}
+.score-btn.filled .dot { background: var(--dot-color, var(--primary)); border-color: var(--dot-color, var(--primary)); }
+.score-btn.active .dot { transform: scale(1.5); box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--dot-color, var(--primary)); }
+.score-btn.active { color: var(--text); font-weight: 800; }
+
+/* ---------- Full-screen editor / viewer ---------- */
+.screen {
+  position: fixed; inset: 0; z-index: 20;
+  background: var(--bg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.screen-header {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--primary); color: #fff;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+.screen-header h2 { margin: 0; font-size: 18px; flex: 1; }
+.back-btn {
+  min-height: 44px; padding: 0 14px;
+  font-size: 16px; font-weight: 600;
+  border: none; border-radius: 10px;
+  background: rgba(255,255,255,0.2); color: #fff; cursor: pointer;
+}
+.save-bar {
+  position: sticky; bottom: 0;
+  background: var(--bg);
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Squad summary table ---------- */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 6px; text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 13px; color: var(--muted); }
+td:first-child, th:first-child { text-align: left; position: sticky; left: 0; background: var(--card); font-weight: 700; }
+tr.team td { background: var(--field); font-style: italic; }
+.legend { margin-top: 10px; font-size: 13px; color: var(--muted); columns: 2; }
+
+.person-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.person-row:last-child { border-bottom: none; }
+.small-btn { min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 600; border: 1px solid var(--low); color: var(--low); background: transparent; border-radius: 8px; cursor: pointer; }
+
+.empty { text-align: center; color: var(--muted); padding: 24px 12px; }
+
+/* ---------- Toast message (small pop-up at the bottom) ---------- */
+#toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: #111827; color: #fff;
+  padding: 12px 18px; border-radius: 10px;
+  font-size: 15px; z-index: 50;
+  max-width: 90vw; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+#toast.show { opacity: 1; }
+
+/* ---------- Standings (rings) ---------- */
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 480px) { .tab-btn { font-size: 13px; padding: 12px 2px; } }
+.ring-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 600px) { .ring-grid { grid-template-columns: repeat(3, 1fr); } }
+.ring-card { background: var(--card); border-radius: var(--radius); padding: 12px 8px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.ring-card .who { font-weight: 600; font-size: 15px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ring-card .rank { color: var(--muted); margin-right: 4px; }
+.ring-card svg { display: block; margin: 0 auto; width: 100%; max-width: 150px; height: auto; }
+.legend { display: flex; gap: 16px; justify-content: center; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+/* ---------- Goals (buckets) ---------- */
+.bucket-card { background: var(--card); border-radius: var(--radius); padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.bucket-card.mine { margin-bottom: 14px; }
+.bucket-card .who { font-weight: 600; font-size: 16px; }
+.bucket-card svg { display: block; margin: 6px auto; width: 100%; height: auto; }
+.bucket-card.mine svg { max-width: 200px; }
+.bucket-card:not(.mine) svg { max-width: 130px; }
+.bucket-card .amt { font-size: 20px; font-weight: 700; }
+.bucket-card.mine .amt { font-size: 26px; }
+.bucket-card .hit { color: var(--good); font-weight: 700; }
+.role-row { display: flex; gap: 8px; margin-top: 10px; }
+.role-row button { flex: 1; min-height: 44px; border: none; border-radius: 10px; background: var(--field); color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
+.role-row button.active { background: var(--primary); color: #fff; }
+
+/* ---------- First-open role screen ---------- */
+#welcome { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; }
+#welcome.hidden { display: none; }
+.welcome-box { max-width: 420px; width: 100%; text-align: center; }
+.welcome-box h1 { font-size: 26px; margin: 0 0 10px; }
+.welcome-box p { margin: 0 0 22px; font-size: 16px; }
+.tab-btn { flex: 1 1 auto; min-width: 0; line-height: 1.15; }
+@media (max-width: 480px) { .tab-btn { font-size: 12px; padding: 10px 1px; letter-spacing: -0.2px; } }

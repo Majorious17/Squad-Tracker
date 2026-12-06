@@ -1,8 +1,8 @@
 // Squad Tracker — offline support.
 // Saves a copy of the app on the phone so it opens even with no signal.
 // When you change index.html, bump the version number below so phones get the update.
-const CACHE = "squad-tracker-v4";
-const FILES = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+const CACHE = "squad-tracker-v5";
+const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
