@@ -43,6 +43,7 @@
     --ok: #fbbf24;           /* amber  — middle score */
     --low: #f87171;          /* red    — needs coaching */
     --radius: 14px;
+    --cancel: #fb923c;       /* orange — canceled sales in the Standings rings */
   }
 
   * { box-sizing: border-box; }
@@ -285,6 +286,42 @@
     opacity: 0; pointer-events: none; transition: opacity .25s;
   }
   #toast.show { opacity: 1; }
+
+  /* ---------- Standings (rings) ---------- */
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  @media (max-width: 480px) { .tab-btn { font-size: 13px; padding: 12px 2px; } }
+  .ring-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 600px) { .ring-grid { grid-template-columns: repeat(3, 1fr); } }
+  .ring-card { background: var(--card); border-radius: var(--radius); padding: 12px 8px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+  .ring-card .who { font-weight: 600; font-size: 15px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ring-card .rank { color: var(--muted); margin-right: 4px; }
+  .ring-card svg { display: block; margin: 0 auto; width: 100%; max-width: 150px; height: auto; }
+  .legend { display: flex; gap: 16px; justify-content: center; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+  /* ---------- Goals (buckets) ---------- */
+  .bucket-card { background: var(--card); border-radius: var(--radius); padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+  .bucket-card.mine { margin-bottom: 14px; }
+  .bucket-card .who { font-weight: 600; font-size: 16px; }
+  .bucket-card svg { display: block; margin: 6px auto; width: 100%; height: auto; }
+  .bucket-card.mine svg { max-width: 200px; }
+  .bucket-card:not(.mine) svg { max-width: 130px; }
+  .bucket-card .amt { font-size: 20px; font-weight: 700; }
+  .bucket-card.mine .amt { font-size: 26px; }
+  .bucket-card .hit { color: var(--good); font-weight: 700; }
+  .role-row { display: flex; gap: 8px; margin-top: 10px; }
+  .role-row button { flex: 1; min-height: 44px; border: none; border-radius: 10px; background: var(--field); color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .role-row button.active { background: var(--primary); color: #fff; }
+
+  /* ---------- First-open role screen ---------- */
+  #welcome { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #welcome.hidden { display: none; }
+  .welcome-box { max-width: 420px; width: 100%; text-align: center; }
+  .welcome-box h1 { font-size: 26px; margin: 0 0 10px; }
+  .welcome-box p { margin: 0 0 22px; font-size: 16px; }
+  .tab-btn { flex: 1 1 auto; min-width: 0; line-height: 1.15; }
+  @media (max-width: 480px) { .tab-btn { font-size: 12px; padding: 10px 1px; letter-spacing: -0.2px; } }
 </style>
 </head>
 
@@ -295,8 +332,11 @@
   <h1>Squad Tracker</h1>
   <nav class="tabs">
     <button class="tab-btn active" data-tab="mine">My Stats</button>
-    <button class="tab-btn" data-tab="squad">Squad</button>
+    <button class="tab-btn" data-tab="standings">Standings</button>
+    <button class="tab-btn" data-tab="goals">Goals</button>
+    <button class="tab-btn" data-tab="squad">Import</button>
     <button class="tab-btn" data-tab="followups">Follow-ups<span class="count hidden" id="fu-count"></span></button>
+    <button class="tab-btn hidden" data-tab="manage" id="manage-tab-btn">Manage Squad</button>
   </nav>
 </header>
 
@@ -333,6 +373,27 @@
     <div id="my-list"></div>
   </section>
 
+  <!-- ===================== TAB: STANDINGS ===================== -->
+  <section id="tab-standings" class="hidden">
+    <div class="period" id="st-period">
+      <button data-period="week">Week</button>
+      <button data-period="month">Month</button>
+      <button data-period="3months">3 Months</button>
+      <button data-period="lifetime">Lifetime</button>
+    </div>
+    <h2 style="margin:4px 0 10px;font-size:16px;" id="st-title">This month</h2>
+    <div id="st-grid"></div>
+    <div class="legend"><span><i style="background:var(--good)"></i>NIS</span><span><i style="background:var(--cancel)"></i>Canceled</span></div>
+    <p class="muted" style="text-align:center;margin:10px 0 0">Middle of each ring: gross on top, NIS below, retention (sales that stuck) underneath. Ranked by NIS.</p>
+  </section>
+
+  <!-- ===================== TAB: GOALS ===================== -->
+  <section id="tab-goals" class="hidden">
+    <h2 style="margin:4px 0 10px;font-size:16px;" id="goal-title">Monthly NIS goal</h2>
+    <div id="goal-mine"></div>
+    <div class="ring-grid" id="goal-squad"></div>
+  </section>
+
   <!-- ===================== TAB 3: FOLLOW-UPS ===================== -->
   <section id="tab-followups" class="hidden">
     <div class="card">
@@ -351,7 +412,21 @@
     <div id="fu-done"></div>
   </section>
 
-  <!-- ===================== TAB 2: SQUAD ===================== -->
+  <!-- ===================== TAB: MANAGE SQUAD (squad leaders only) ===================== -->
+  <section id="tab-manage" class="hidden">
+    <div class="card">
+      <h2>Squad summary</h2>
+      <div id="squad-summary"></div>
+    </div>
+
+    <div class="card">
+      <h2>Coaching insights</h2>
+      <p class="muted" style="margin-top:-6px">Compares each person's step scores on <b>sold</b> deals vs <b>no-sales</b> to show which steps decide the sale, and how you can help.</p>
+      <div id="insights"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: IMPORT (share, import, lifetime, backup) ===================== -->
   <section id="tab-squad" class="hidden">
     <div class="card">
       <h2>My name</h2>
@@ -391,16 +466,6 @@
       <div id="life-list" style="margin-top:10px"></div>
     </div>
 
-    <div class="card">
-      <h2>Squad summary</h2>
-      <div id="squad-summary"></div>
-    </div>
-
-    <div class="card">
-      <h2>Coaching insights</h2>
-      <p class="muted" style="margin-top:-6px">Compares each person's step scores on <b>sold</b> deals vs <b>no-sales</b> to show which steps decide the sale, and how you can help.</p>
-      <div id="insights"></div>
-    </div>
 
     <div class="card hidden" id="life-table-card">
       <h2>Lifetime stats</h2>
@@ -410,6 +475,16 @@
     <div class="card" id="people-card">
       <h2>Imported teammates</h2>
       <div id="people-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>My role</h2>
+      <p class="muted" style="margin-top:-6px">You picked this when you first opened the app. Squad leaders also get the <b>Manage Squad</b> tab.</p>
+      <p class="muted" style="margin-top:-6px">Squad leaders aim for <b id="goal-lead-amt"></b> NIS a month, squad members for <b id="goal-mem-amt"></b>.</p>
+      <div class="role-row" id="role-row">
+        <button data-role="leader">Squad leader</button>
+        <button data-role="member">Squad member</button>
+      </div>
     </div>
 
     <div class="card">
@@ -508,6 +583,16 @@
 
 <!-- Hidden file picker used by "Import squad results" -->
 <input type="file" id="file-input" accept=".json,application/json" multiple class="hidden">
+
+<!-- First-open screen: pick squad leader or squad member -->
+<div id="welcome" class="hidden">
+  <div class="welcome-box">
+    <h1>Welcome to Squad Tracker</h1>
+    <p class="muted">Which are you? This sets your monthly goal and what you can see. You can change it later on the Import tab.</p>
+    <button class="btn" data-role="leader">I'm a squad leader</button>
+    <button class="btn secondary" data-role="member">I'm a squad member</button>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -724,7 +809,7 @@ function calcStats(list, life) {
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    ["mine", "squad", "followups"].forEach((t) => $("tab-" + t).classList.toggle("hidden", btn.dataset.tab !== t));
+    ["mine", "standings", "goals", "squad", "followups", "manage"].forEach((t) => $("tab-" + t).classList.toggle("hidden", btn.dataset.tab !== t));
     window.scrollTo(0, 0);
   });
 });
@@ -1213,6 +1298,8 @@ function renderSquad() {
   renderLifetime();
   if (typeof renderInsights === "function") renderInsights();
   renderSquadList();
+  renderStandings();   // standings + goals use the same people, so refresh them too
+  renderGoals();
 }
 
 /* ---------- Lifetime stats (from before the app) ---------- */
@@ -1615,6 +1702,181 @@ function renderInsights() {
   $("insights").innerHTML = people.length
     ? people.map(([label, list]) => insightHTML(label, list)).join("")
     : `<div class="empty">No appointments yet. Log your own or import a teammate's file.</div>`;
+}
+
+
+/* =====================================================================
+   STANDINGS — one ring per person: green = NIS, orange = canceled
+   ===================================================================== */
+
+// Retention = closed deals that did NOT cancel ÷ all closed deals
+function retentionOf(list) {
+  const closed = list.filter((a) => IS_CLOSED_DEAL(a.outcome));
+  if (!closed.length) return null;
+  return closed.filter((a) => a.outcome !== "Canceled").length / closed.length;
+}
+
+// Everyone in the squad: me + imported teammates
+function squadPeople() {
+  const people = [{ key: ME, label: myName || "Me", me: true, appointments }];
+  Object.keys(squad).sort((a, b) => a.localeCompare(b))
+    .forEach((n) => people.push({ key: n, label: n, me: false, appointments: squad[n].appointments || [] }));
+  return people;
+}
+
+// Gross, NIS and retention for one person in a period.
+// Lifetime also adds the "before the app" numbers typed in on the Squad tab.
+function standingFor(person, p) {
+  const list = inPeriod(person.appointments, p);
+  const s = calcStats(list);
+  let gross = s.gross, nis = s.nis, ret = retentionOf(list);
+  const L = p === "lifetime" ? lifetime[person.key] : null;
+  if (L) {
+    gross += Number(L.gross) || 0;
+    nis += Number(L.nis) || 0;
+    if (ret === null && L.retention !== null && L.retention !== undefined) ret = L.retention / 100;
+  }
+  return { gross, nis, ret };
+}
+
+function shortMoney(n) {
+  n = Number(n) || 0;
+  if (Math.abs(n) >= 1000000) return "$" + (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+  if (Math.abs(n) >= 1000) return "$" + (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+  return "$" + Math.round(n);
+}
+
+function ringSVG(gross, nis, ret) {
+  const r = 50, C = 2 * Math.PI * r;
+  const share = gross > 0 ? Math.max(0, Math.min(1, nis / gross)) : 0;
+  const base = gross > 0 ? "var(--cancel)" : "var(--border)";
+  return `<svg viewBox="0 0 130 130" role="img" aria-label="Gross ${esc(shortMoney(gross))}, NIS ${esc(shortMoney(nis))}">
+    <circle cx="65" cy="65" r="${r}" fill="none" stroke="${base}" stroke-width="12"/>
+    ${share > 0 ? `<circle cx="65" cy="65" r="${r}" fill="none" stroke="var(--good)" stroke-width="12"
+      stroke-dasharray="${(C * share).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 65 65)"${share < 1 ? ' stroke-linecap="butt"' : ""}/>` : ""}
+    <text x="65" y="53" text-anchor="middle" fill="var(--text)" font-size="17" font-weight="700">${esc(shortMoney(gross))}</text>
+    <line x1="42" y1="60" x2="88" y2="60" stroke="var(--muted)" stroke-width="1"/>
+    <text x="65" y="76" text-anchor="middle" fill="var(--good)" font-size="15" font-weight="700">${esc(shortMoney(nis))}</text>
+    <text x="65" y="91" text-anchor="middle" fill="var(--muted)" font-size="9.5">${ret === null ? "– retention" : Math.round(ret * 100) + "% retention"}</text>
+  </svg>`;
+}
+
+let stPeriod = load("squadTracker.standingsPeriod", "month");
+if (!PERIODS[stPeriod]) stPeriod = "month";
+
+$("st-period").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-period]");
+  if (!b) return;
+  stPeriod = b.dataset.period;
+  save("squadTracker.standingsPeriod", stPeriod);
+  renderStandings();
+});
+
+function renderStandings() {
+  document.querySelectorAll("#st-period button").forEach((b) => b.classList.toggle("active", b.dataset.period === stPeriod));
+  $("st-title").textContent = stPeriod === "lifetime" ? "Lifetime" : PERIODS[stPeriod].title;
+  const rows = squadPeople().map((p) => ({ p, s: standingFor(p, stPeriod) }))
+    .sort((a, b) => b.s.nis - a.s.nis || b.s.gross - a.s.gross);
+  if (rows.length === 1 && !rows[0].s.gross && !Object.keys(squad).length) {
+    $("st-grid").innerHTML = `<div class="empty">No sales yet. Log appointments, and import teammates' files on the Squad tab to see everyone here.</div>`;
+    return;
+  }
+  $("st-grid").innerHTML = `<div class="ring-grid">${rows.map((r, i) => `
+    <div class="ring-card">
+      <div class="who"><span class="rank">#${i + 1}</span>${esc(r.p.label)}${r.p.me ? " (me)" : ""}</div>
+      ${ringSVG(r.s.gross, r.s.nis, r.s.ret)}
+    </div>`).join("")}</div>`;
+}
+
+/* =====================================================================
+   GOALS — fill the bucket with NIS each month
+   ===================================================================== */
+
+// Monthly NIS goals. Change these numbers to change the goals.
+const GOAL_LEADER = 80000;   // squad leader
+const GOAL_MEMBER = 60000;   // squad members
+
+let myRole = load("squadTracker.role", null);   // "leader" or "member" (only for me; teammates count as members). null = not picked yet
+
+// Shows or hides leader-only things (the Manage Squad tab)
+function applyRole() {
+  const leader = myRole === "leader";
+  $("manage-tab-btn").classList.toggle("hidden", !leader);
+  if (!leader && !$("tab-manage").classList.contains("hidden")) document.querySelector('.tab-btn[data-tab="mine"]').click();
+  $("welcome").classList.toggle("hidden", !!myRole);
+}
+
+$("welcome").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-role]");
+  if (!b) return;
+  myRole = b.dataset.role;
+  save("squadTracker.role", myRole);
+  applyRole();
+  renderGoals();
+});
+
+$("role-row").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-role]");
+  if (!b) return;
+  myRole = b.dataset.role;
+  save("squadTracker.role", myRole);
+  applyRole();
+  renderGoals();
+});
+
+let bucketCount = 0;
+// Fills green up to the goal. Past the goal, gold starts filling from the bottom again
+// (a full gold bucket = double the goal). Past double, purple fills a third time.
+const BUCKET_COLORS = ["var(--good)", "#facc15", "#a78bfa"];
+function bucketSVG(pct) {
+  const id = "bk" + (bucketCount++);
+  pct = Math.max(0, pct);
+  const lap = Math.min(Math.floor(pct), BUCKET_COLORS.length - 1);       // how many times it's been filled
+  const part = lap === BUCKET_COLORS.length - 1 ? Math.min(1, pct - lap) : pct - lap;
+  const top = 30, bottom = 140, waterY = bottom - (bottom - top) * part;
+  const body = "M20 30 L140 30 L124 140 L36 140 Z";
+  const under = lap > 0 ? `<rect x="0" y="0" width="160" height="150" fill="${BUCKET_COLORS[lap - 1]}" clip-path="url(#${id})"/>` : "";
+  return `<svg viewBox="0 0 160 150" role="img" aria-label="${Math.round(pct * 100)}% of goal">
+    <path d="M30 32 Q80 -18 130 32" fill="none" stroke="var(--muted)" stroke-width="4"/>
+    <defs><clipPath id="${id}"><path d="${body}"/></clipPath></defs>
+    <path d="${body}" fill="var(--field)"/>
+    ${under}
+    <rect x="0" y="${waterY.toFixed(1)}" width="160" height="${(bottom - waterY + 1).toFixed(1)}" fill="${BUCKET_COLORS[lap]}" clip-path="url(#${id})"/>
+    <path d="${body}" fill="none" stroke="var(--text)" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="14" y="24" width="132" height="10" rx="5" fill="var(--text)"/>
+    <text x="80" y="98" text-anchor="middle" font-size="24" font-weight="800" fill="#fff" stroke="rgba(0,0,0,0.6)" stroke-width="4" paint-order="stroke">${Math.round(pct * 100)}%</text>
+  </svg>`;
+}
+
+function renderGoals() {
+  bucketCount = 0;
+  const now = new Date();
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  $("goal-title").textContent = `${now.toLocaleString([], { month: "long" })} NIS goal · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left`;
+  $("goal-lead-amt").textContent = formatMoney(GOAL_LEADER);
+  $("goal-mem-amt").textContent = formatMoney(GOAL_MEMBER);
+  document.querySelectorAll("#role-row button").forEach((b) => b.classList.toggle("active", b.dataset.role === myRole));
+
+  const card = (p, mine) => {
+    const goal = p.me && myRole === "leader" ? GOAL_LEADER : GOAL_MEMBER;
+    const nis = calcStats(inPeriod(p.appointments, "month")).nis;
+    const pct = goal ? nis / goal : 0;
+    const left = Math.max(0, goal - nis);
+    const status = left === 0
+      ? `<div class="hit">Goal hit! +${formatMoney(nis - goal) || "$0"} over</div>`
+      : `<div class="muted">${formatMoney(left)} to go${mine ? ` · about ${formatMoney(left / daysLeft)}/day` : ""}</div>`;
+    return `<div class="bucket-card${mine ? " mine" : ""}">
+      <div class="who">${esc(p.label)}${p.me ? " (me)" : ""}</div>
+      ${bucketSVG(pct)}
+      <div class="amt">${formatMoney(nis) || "$0"}</div>
+      <div class="muted">of ${formatMoney(goal)}</div>
+      ${status}
+    </div>`;
+  };
+  const people = squadPeople();
+  applyRole();
+  $("goal-mine").innerHTML = card(people[0], true);
+  $("goal-squad").innerHTML = people.slice(1).map((p) => card(p, false)).join("");
 }
 
 function renderAll() {
