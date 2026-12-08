@@ -33,17 +33,9 @@
 
 <body>
 
-<!-- ===================== HEADER + TABS ===================== -->
+<!-- ===================== HEADER (the tab bar is at the bottom of the page) ===================== -->
 <header>
   <h1>Squad Tracker</h1>
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="mine">My Stats</button>
-    <button class="tab-btn" data-tab="standings">Standings</button>
-    <button class="tab-btn" data-tab="goals">Goals</button>
-    <button class="tab-btn" data-tab="squad">Import</button>
-    <button class="tab-btn" data-tab="followups">Follow-ups<span class="count hidden" id="fu-count"></span></button>
-    <button class="tab-btn hidden" data-tab="manage" id="manage-tab-btn">Manage Squad</button>
-  </nav>
 </header>
 
 <main>
@@ -213,6 +205,29 @@
     <div id="squad-list"></div>
   </section>
 </main>
+
+<!-- ===================== BOTTOM TAB BAR (icons only) ===================== -->
+<!-- Each button's aria-label is the tab name. Icons are drawn right here as SVG so they work offline. -->
+<nav class="tabs" aria-label="Tabs">
+  <button class="tab-btn active" data-tab="mine" aria-label="My Stats" title="My Stats">
+    <svg class="tab-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 20v-6"/><path d="M12 20V5"/><path d="M18 20V10"/></svg>
+  </button>
+  <button class="tab-btn" data-tab="standings" aria-label="Standings" title="Standings">
+    <svg class="tab-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3"/><path d="M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 14v7"/><path d="M8 21h8"/></svg>
+  </button>
+  <button class="tab-btn" data-tab="goals" aria-label="Goals" title="Goals">
+    <svg class="tab-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="M9 15.5l2 2 4-4"/></svg>
+  </button>
+  <button class="tab-btn" data-tab="squad" aria-label="Import" title="Import">
+    <svg class="tab-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+  </button>
+  <button class="tab-btn" data-tab="followups" aria-label="Follow-ups" title="Follow-ups">
+    <svg class="tab-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="count hidden" id="fu-count"></span>
+  </button>
+  <button class="tab-btn hidden" data-tab="manage" id="manage-tab-btn" aria-label="Manage Squad" title="Manage Squad">
+    <svg class="tab-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+  </button>
+</nav>
 
 <!-- ===================== ADD / EDIT APPOINTMENT SCREEN ===================== -->
 <div class="screen hidden" id="editor">
