@@ -55,7 +55,7 @@ header {
 header h1 { margin: 0 0 10px; font-size: 20px; }
 
 /* ---------- Bottom tab bar (icons only, fixed like a phone app) ---------- */
-:root { --tabbar-h: 60px; }   /* height of the bar, not counting the iPhone home-bar area */
+:root { --tabbar-h: 60px; --fab-size: 56px; }   /* tab bar height (not counting the iPhone home-bar area); "+" button size */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;   /* under the full-screen editor (20) */
   display: flex; justify-content: center;
@@ -79,7 +79,8 @@ header h1 { margin: 0 0 10px; font-size: 20px; }
 .tab-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; border-radius: 12px; }
 
 /* Bottom padding keeps the last bit of content clear of the tab bar */
-main { max-width: 800px; margin: 0 auto; padding: 16px 16px calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
+/* Bottom padding = tab bar + floating "+" button, so neither covers the last item */
+main { max-width: 800px; margin: 0 auto; padding: 16px 16px calc(var(--tabbar-h) + var(--fab-size) + 40px + env(safe-area-inset-bottom)); }
 .screen main { padding-bottom: 80px; }
 /* The tab content area is the part that scrolls */
 body > main {
@@ -198,13 +199,33 @@ details summary { cursor: pointer; color: var(--primary); font-weight: 600; font
 .badge.Rescheduled   { background: #e0e7ff; color: #3730a3; }
 .badge.Canceled      { background: #f3f4f6; color: #4b5563; text-decoration: line-through; }
 
+/* ---------- Floating "+" button (New appointment) ---------- */
+.fab {
+  position: fixed; z-index: 14;          /* under the tab bar (15), full screens (20) and welcome (50) */
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
+  width: var(--fab-size); height: var(--fab-size);
+  display: flex; align-items: center; justify-content: center;
+  border: none; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fab:active { background: var(--primary-dark); }
+.fab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* Hide it while the editor, viewer (any .screen) or welcome screen is open */
+body:has(.screen:not(.hidden)) .fab,
+body:has(#welcome:not(.hidden)) .fab { display: none; }
+
 /* ---------- Scroll-wheel time picker (like the iPhone alarm clock) ---------- */
 .wheel-picker {
-  --wheel-row: 40px;                     /* height of one row; 5 rows show at once */
+  --wheel-row: 34px;                     /* height of one row; 3 rows show at once */
   position: relative; isolation: isolate; /* keeps the wheels' layers inside this box (under the Save bar) */
   display: flex; justify-content: center; align-items: center; gap: 4px;
-  height: calc(var(--wheel-row) * 5);
-  margin-top: 6px;
+  width: fit-content; padding: 0 12px;   /* compact box, centered in the card */
+  height: calc(var(--wheel-row) * 3);
+  margin: 6px auto 0;
   background: var(--field); border: 1px solid var(--border); border-radius: 12px;
   overflow: hidden;
   user-select: none; -webkit-user-select: none;
@@ -217,26 +238,27 @@ details summary { cursor: pointer; color: var(--primary); font-weight: 600; font
 }
 .wheel {
   position: relative; z-index: 1;
-  width: 72px; height: 100%;
+  width: 56px; height: 100%;
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
+  /* top and bottom rows fade to ~40% but stay readable; the middle row is full strength */
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.4), #000 34%, #000 66%, rgba(0,0,0,0.4));
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.4), #000 34%, #000 66%, rgba(0,0,0,0.4));
 }
 .wheel::-webkit-scrollbar { display: none; }
 .wheel:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 8px; }
-.wheel-spacer { height: calc(var(--wheel-row) * 2); }   /* lets the first and last rows reach the middle */
+.wheel-spacer { height: var(--wheel-row); }   /* lets the first and last rows reach the middle */
 .wheel-item {
   height: var(--wheel-row); line-height: var(--wheel-row);
-  text-align: center; font-size: 22px; color: var(--muted);
+  text-align: center; font-size: 19px; color: var(--muted);
   font-variant-numeric: tabular-nums;
   scroll-snap-align: center;
   cursor: pointer;
 }
 .wheel-item.sel { color: var(--text); font-weight: 700; }
-.wheel-colon { position: relative; z-index: 1; font-size: 22px; font-weight: 700; padding-bottom: 3px; }
+.wheel-colon { position: relative; z-index: 1; font-size: 19px; font-weight: 700; padding-bottom: 2px; }
 
 /* ---------- Forms ---------- */
 label.field { display: block; margin-bottom: 14px; font-weight: 600; font-size: 15px; }
@@ -346,7 +368,7 @@ tr.team td { background: var(--field); font-style: italic; }
 
 /* ---------- Toast message (small pop-up at the bottom) ---------- */
 #toast {
-  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + var(--fab-size) + 28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: #111827; color: #fff;
   padding: 12px 18px; border-radius: 10px;
   font-size: 15px; z-index: 50;
