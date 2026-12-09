@@ -117,11 +117,15 @@ function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-// Current local date/time in the format the date picker expects: "2026-12-02T14:30"
-function nowForInput() {
+// The next half hour (6:10 → 6:30, 6:40 → 7:00) as local "2026-12-02T14:30" — the default for new appointments
+function nextHalfHourForInput() {
   const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
+  d.setSeconds(0, 0);
+  d.setMinutes(d.getMinutes() + 1);
+  const r = d.getMinutes() % 30;
+  if (r) d.setMinutes(d.getMinutes() + 30 - r);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 function formatDate(str) {
@@ -216,7 +220,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
     ["mine", "standings", "goals", "squad", "followups", "manage"].forEach((t) => $("tab-" + t).classList.toggle("hidden", btn.dataset.tab !== t));
-    window.scrollTo(0, 0);
+    document.querySelector("body > main").scrollTop = 0;   // the content area scrolls, not the page
   });
 });
 
@@ -383,56 +387,64 @@ function updateScoreButtons() {
   });
 }
 
-// ---- Date + typed time ----
-let editorAmPm = "";
-$("f-ampm").addEventListener("click", (e) => {
-  const btn = e.target.closest(".choice");
-  if (!btn) return;
-  editorAmPm = btn.dataset.ampm;
-  updateAmPmButtons();
-});
-function updateAmPmButtons() {
-  document.querySelectorAll("#f-ampm .choice").forEach((b) => b.classList.toggle("active", b.dataset.ampm === editorAmPm));
+// ---- Date + scroll-wheel time picker (hours / minutes / AM-PM) ----
+// Each wheel is a scroll box with CSS scroll-snap; the row in the middle is the chosen value.
+const pad2 = (n) => String(n).padStart(2, "0");
+const wheelEls = { hour: $("wheel-hour"), min: $("wheel-min"), ampm: $("wheel-ampm") };
+
+function buildWheel(el, values) {        // values: [{ value, label }]
+  el._values = values;
+  el.innerHTML = `<div class="wheel-spacer"></div>` +
+    values.map((v, i) => `<div class="wheel-item" role="option" data-i="${i}">${esc(v.label)}</div>`).join("") +
+    `<div class="wheel-spacer"></div>`;
 }
-// If they type "pm"/"am" in the box, pick the matching button for them
-$("f-time").addEventListener("input", (e) => {
-  const m = e.target.value.match(/([ap])\.?m?\.?\s*$/i);
-  if (m) { editorAmPm = m[1].toUpperCase() + "M"; updateAmPmButtons(); }
+function wheelRow(el) { const it = el.querySelector(".wheel-item"); return (it && it.offsetHeight) || 40; }
+function wheelIndex(el) { return Math.max(0, Math.min(el._values.length - 1, Math.round(el.scrollTop / wheelRow(el)))); }
+function wheelValue(el) { return el._values[wheelIndex(el)].value; }
+function markWheel(el) {
+  const i = wheelIndex(el);
+  el.querySelectorAll(".wheel-item").forEach((it, j) => { it.classList.toggle("sel", j === i); it.setAttribute("aria-selected", j === i); });
+}
+function setWheel(el, value, smooth) {
+  const i = Math.max(0, el._values.findIndex((v) => v.value === value));
+  el.scrollTo({ top: i * wheelRow(el), behavior: smooth ? "smooth" : "auto" });
+  markWheel(el);
+}
+
+buildWheel(wheelEls.hour, [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({ value: h, label: String(h) })));
+buildWheel(wheelEls.ampm, [{ value: "AM", label: "AM" }, { value: "PM", label: "PM" }]);
+Object.values(wheelEls).forEach((el) => {
+  let raf = 0;
+  el.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => markWheel(el)); });
+  // Tap a number to spin to it (handy with a mouse)
+  el.addEventListener("click", (e) => {
+    const it = e.target.closest(".wheel-item");
+    if (it) setWheel(el, el._values[Number(it.dataset.i)].value, true);
+  });
 });
 
-// "YYYY-MM-DDTHH:MM" → fill the date box, time box and AM/PM
+// "YYYY-MM-DDTHH:MM" → fill the date box and spin the wheels to that time.
+// Call this while the editor is visible (wheels can't be scrolled while hidden).
 function setDateTimeFields(str) {
   const [date, time] = String(str || "").split("T");
   $("f-date").value = date || "";
-  if (!time) { $("f-time").value = ""; editorAmPm = ""; updateAmPmButtons(); return; }
-  let [h, m] = time.split(":").map(Number);
-  editorAmPm = h >= 12 ? "PM" : "AM";
-  h = h % 12 || 12;
-  $("f-time").value = h + ":" + String(m).padStart(2, "0");
-  updateAmPmButtons();
+  let [h, m] = String(time || "12:00").split(":").map(Number);
+  if (!Number.isFinite(h)) h = 12;
+  if (!Number.isFinite(m)) m = 0;
+  // Minutes go in 5-minute steps. An older appointment saved at e.g. 6:32 gets "32" added so its time isn't changed.
+  const mins = [];
+  for (let k = 0; k < 60; k += 5) mins.push(k);
+  if (!mins.includes(m)) { mins.push(m); mins.sort((a, b) => a - b); }
+  buildWheel(wheelEls.min, mins.map((v) => ({ value: v, label: pad2(v) })));
+  setWheel(wheelEls.hour, h % 12 || 12);
+  setWheel(wheelEls.min, m);
+  setWheel(wheelEls.ampm, h >= 12 ? "PM" : "AM");
 }
 
-// Read the typed time. Accepts 6, 630, 6:30, 6:30pm, 18:30, etc.
-// Returns "HH:MM" (24-hour) or null if it can't be understood.
-function parseTypedTime(raw, ampm) {
-  let t = String(raw || "").trim().toLowerCase().replace(/\s+/g, "");
-  const suffix = t.match(/([ap])\.?m?\.?$/);
-  if (suffix) { ampm = suffix[1] === "a" ? "AM" : "PM"; t = t.slice(0, suffix.index); }
-  let h, m;
-  if (/^\d{1,2}[:.]\d{2}$/.test(t)) [h, m] = t.split(/[:.]/).map(Number);
-  else if (/^\d{1,2}$/.test(t)) { h = Number(t); m = 0; }
-  else if (/^\d{3,4}$/.test(t)) { h = Number(t.slice(0, -2)); m = Number(t.slice(-2)); }
-  else return null;
-  if (m > 59 || h > 23) return null;
-  if (h >= 13 || h === 0) {
-    // already 24-hour time; AM/PM not needed
-  } else if (ampm) {
-    if (ampm === "PM" && h < 12) h += 12;
-    if (ampm === "AM" && h === 12) h = 0;
-  } else {
-    return "needs-ampm";
-  }
-  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+// Read the wheels → "HH:MM" (24-hour), the same format appointments have always been saved in
+function readTimeWheels() {
+  const h12 = wheelValue(wheelEls.hour), m = wheelValue(wheelEls.min), pm = wheelValue(wheelEls.ampm) === "PM";
+  return pad2((h12 % 12) + (pm ? 12 : 0)) + ":" + pad2(m);
 }
 
 function openEditor(id) {
@@ -441,7 +453,6 @@ function openEditor(id) {
 
   $("editor-title").textContent = a ? "Edit appointment" : "New appointment";
   $("f-customer").value = a ? a.customer : "";
-  setDateTimeFields(a ? a.datetime : nowForInput());
   $("f-address").value = a ? a.address || "" : "";
   $("f-amount").value = a && a.amount !== null && a.amount !== undefined ? a.amount : "";
   $("f-notes").value = a ? a.notes || "" : "";
@@ -455,6 +466,7 @@ function openEditor(id) {
   updateScoreButtons();
   $("delete-btn").classList.toggle("hidden", !a);
   showScreen("editor");
+  setDateTimeFields(a ? a.datetime : nextHalfHourForInput());   // after showScreen so the wheels can scroll
 }
 
 function saveAppointment() {
@@ -462,10 +474,7 @@ function saveAppointment() {
   if (!customer) { toast("Please enter the customer name"); $("f-customer").focus(); return; }
   const date = $("f-date").value;
   if (!date) { toast("Please enter the date"); $("f-date").focus(); return; }
-  const time = parseTypedTime($("f-time").value, editorAmPm);
-  if (time === "needs-ampm") { toast("Tap AM or PM for the time"); return; }
-  if (!time) { toast("Please type the time, like 6:30"); $("f-time").focus(); return; }
-  const datetime = date + "T" + time;
+  const datetime = date + "T" + readTimeWheels();
 
   const amountRaw = $("f-amount").value;
   const record = {
@@ -650,32 +659,23 @@ function renderSquad() {
     const allAppts = people.flatMap((p) => p.appointments);
     const team = calcStats(allAppts);
 
-    const rowHTML = (label, s, cls = "") => `
-      <tr class="${cls}">
-        <td>${esc(label)}</td>
-        <td>${s.total}</td>
-        <td>${fmtPct(s.closeRate)}</td>
-        ${s.stepAvgs.map((v) => `<td class="${scoreClass(v)}"><b>${fmtScore(v)}</b></td>`).join("")}
-        <td>${s.weakest === null ? "–" : `<span class="low"><b>${s.weakest + 1}</b></span> ${esc(STEPS[s.weakest])}`}</td>
-      </tr>`;
+    // One block per person: name / appts / close on top, step scores in two rows of 5, then weakest step
+    const personHTML = (label, s, cls = "") => `
+      <div class="sum-person ${cls}">
+        <div class="sum-head">
+          <span class="sum-name">${esc(label)}</span>
+          <span class="sum-nums">${s.total} appts · ${fmtPct(s.closeRate)} close</span>
+        </div>
+        <div class="sum-steps">
+          ${s.stepAvgs.map((v, i) => `<div class="sum-step" title="${esc(STEPS[i])}"><span class="sum-step-n">S${i + 1}</span><b class="${scoreClass(v)}">${fmtScore(v)}</b></div>`).join("")}
+        </div>
+        <div class="sum-weak">Weakest step: ${s.weakest === null ? "–" : `<span class="low"><b>${s.weakest + 1}</b></span> ${esc(STEPS[s.weakest])}`}</div>
+      </div>`;
 
     $("squad-summary").innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th><th>Appts</th><th>Close</th>
-              ${STEPS.map((n, i) => `<th title="${esc(n)}">S${i + 1}</th>`).join("")}
-              <th>Weakest step</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((r) => rowHTML(r.label, r.s)).join("")}
-            ${people.length > 1 ? rowHTML("Team average", team, "team") : ""}
-          </tbody>
-        </table>
-      </div>
-      <div class="legend">${STEPS.map((n, i) => `<div>S${i + 1} = ${esc(n)}</div>`).join("")}</div>
+      ${rows.map((r) => personHTML(r.label, r.s)).join("")}
+      ${people.length > 1 ? personHTML("Team average", team, "team") : ""}
+      <div class="step-legend">${STEPS.map((n, i) => `<div>S${i + 1} = ${esc(n)}</div>`).join("")}</div>
       <p class="muted" style="margin-bottom:0">
         <span class="good">■</span> ${SCORE_GOOD}+ strong &nbsp;
         <span class="ok">■</span> ${SCORE_OK}–${SCORE_GOOD - 0.1} okay &nbsp;

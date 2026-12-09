@@ -245,12 +245,13 @@
       </label>
       <div class="field" style="margin-bottom:14px">
         <b style="font-size:15px">Time *</b>
-        <div class="time-row">
-          <input type="text" id="f-time" inputmode="decimal" placeholder="e.g. 6:30 or 630" autocomplete="off" maxlength="8">
-          <div class="ampm" id="f-ampm">
-            <button type="button" class="choice" data-ampm="AM">AM</button>
-            <button type="button" class="choice" data-ampm="PM">PM</button>
-          </div>
+        <!-- Scroll-wheel time picker: swipe each wheel up/down; it snaps to the middle row -->
+        <div class="wheel-picker">
+          <div class="wheel-band" aria-hidden="true"></div>
+          <div class="wheel" id="wheel-hour" role="listbox" aria-label="Hour" tabindex="0"></div>
+          <div class="wheel-colon" aria-hidden="true">:</div>
+          <div class="wheel" id="wheel-min" role="listbox" aria-label="Minutes" tabindex="0"></div>
+          <div class="wheel" id="wheel-ampm" role="listbox" aria-label="AM or PM" tabindex="0"></div>
         </div>
       </div>
       <label class="field">Address (optional)
