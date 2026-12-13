@@ -407,3 +407,25 @@ tr.team td { background: var(--field); font-style: italic; }
 .welcome-box { max-width: 420px; width: 100%; text-align: center; }
 .welcome-box h1 { font-size: 26px; margin: 0 0 10px; }
 .welcome-box p { margin: 0 0 22px; font-size: 16px; }
+
+/* ---------- Entered stats (date ranges) ---------- */
+.entered-note { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+.entered-note.warn { color: var(--ok); }
+.entered-mark { color: var(--ok); font-weight: 700; margin-left: 2px; }
+.stats-note { margin: -6px 0 14px; }
+.ring-card .entered-note, .bucket-card .entered-note { font-size: 11.5px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.two-col > * { min-width: 0; }
+.two-col input { min-width: 0; max-width: 100%; }
+.two-col .btn { margin-top: 0; }
+.form-msg { color: var(--low); font-size: 14px; margin: 8px 0 0; }
+.form-msg:empty { display: none; }
+.range-person { margin-top: 14px; }
+.range-person-name { font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+.row-btns { display: flex; gap: 6px; flex-shrink: 0; margin-left: 8px; }
+@media (max-width: 420px) { .row-btns { flex-direction: column; } .row-btns .small-btn { min-height: 36px; } }
+.small-btn.neutral { border-color: var(--border); color: var(--text); }
+.person-row.editing { background: var(--field); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+.csv-preview { margin-top: 14px; padding: 12px; background: var(--field); border-radius: 12px; }
+.csv-preview .person-row { border-bottom-color: var(--border); }
+code { font-size: 13px; background: var(--field); padding: 1px 5px; border-radius: 5px; word-break: break-word; }
